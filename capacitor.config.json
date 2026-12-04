@@ -1,0 +1,13 @@
+{
+  "appId": "com.dhruv.f1guesstrack",
+  "appName": "F1 Guess Track",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}
