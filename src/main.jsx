@@ -1,24 +1,77 @@
-import React,{useEffect,useMemo,useState} from 'react';import{createRoot}from'react-dom/client';import'./style.css';
+import React,{useEffect,useMemo,useState} from 'react';
+import{createRoot}from'react-dom/client';
+import'./style.css';
+
 const tracks=[
-['Bahrain International Circuit','Sakhir','Easy'],['Silverstone Circuit','United Kingdom','Easy'],['Monza','Italy','Easy'],['Circuit de Monaco','Monaco','Easy'],['Suzuka International Racing Course','Japan','Easy'],['Circuit de Spa-Francorchamps','Belgium','Easy'],
-['Albert Park Grand Prix Circuit','Australia','Medium'],['Circuit Gilles-Villeneuve','Canada','Medium'],['Circuit de Barcelona-Catalunya','Spain','Medium'],['Red Bull Ring','Austria','Medium'],['Hungaroring','Hungary','Medium'],['Zandvoort','Netherlands','Medium'],
-['Marina Bay Street Circuit','Singapore','Hard'],['Baku City Circuit','Azerbaijan','Hard'],['Circuit of The Americas','United States','Hard'],['Autódromo José Carlos Pace','Brazil','Hard'],['Autódromo Hermanos Rodríguez','Mexico','Hard'],['Yas Marina Circuit','Abu Dhabi','Hard'],
-['Jeddah Corniche Circuit','Saudi Arabia','Expert'],['Shanghai International Circuit','China','Expert'],['Miami International Autodrome','United States','Expert'],['Lusail International Circuit','Qatar','Expert'],['Las Vegas Strip Circuit','United States','Expert'],['Istanbul Park','Türkiye','Expert'],
-['Sepang International Circuit','Malaysia','Impossible'],['Nürburgring GP-Strecke','Germany','Impossible'],['Hockenheimring','Germany','Impossible'],['Autódromo Internacional do Algarve','Portugal','Impossible'],['Mugello Circuit','Italy','Impossible'],['Imola — Autodromo Enzo e Dino Ferrari','Italy','Impossible']];
-const colors=['#ff3154','#ff6b35','#ffc857','#4ecdc4','#8b7cff'];const shuffle=a=>[...a].sort(()=>Math.random()-.5);
-function App(){const [idx,setIdx]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState(''),[done,setDone]=useState(false),[time,setTime]=useState(0),[started,setStarted]=useState(false),[best,setBest]=useState(()=>Number(localStorage.getItem('f1-best')||0)),[sound,setSound]=useState(true);
-const track=tracks[idx],options=useMemo(()=>{if(!track)return[];return shuffle([track[0],...shuffle(tracks.filter(t=>t[0]!==track[0]).map(t=>t[0])).slice(0,3)])},[idx]);
+['Bahrain International Circuit','Sakhir','Easy','bahrain-1'],
+['Silverstone Circuit','United Kingdom','Easy','silverstone-8'],
+['Monza','Italy','Easy','monza-7'],
+['Circuit de Monaco','Monaco','Easy','monaco-6'],
+['Suzuka International Racing Course','Japan','Easy','suzuka-2'],
+['Circuit de Spa-Francorchamps','Belgium','Easy','spa-francorchamps-4'],
+['Albert Park Grand Prix Circuit','Australia','Medium','melbourne-2'],
+['Circuit Gilles-Villeneuve','Canada','Medium','montreal-6'],
+['Circuit de Barcelona-Catalunya','Spain','Medium','catalunya-6'],
+['Red Bull Ring','Austria','Medium','spielberg-3'],
+['Hungaroring','Hungary','Medium','hungaroring-3'],
+['Zandvoort','Netherlands','Medium','zandvoort-5'],
+['Marina Bay Street Circuit','Singapore','Hard','marina-bay-4'],
+['Baku City Circuit','Azerbaijan','Hard','baku-1'],
+['Circuit of The Americas','United States','Hard','austin-1'],
+['Autódromo José Carlos Pace','Brazil','Hard','interlagos-2'],
+['Autódromo Hermanos Rodríguez','Mexico','Hard','mexico-city-3'],
+['Yas Marina Circuit','Abu Dhabi','Hard','yas-marina-2'],
+['Jeddah Corniche Circuit','Saudi Arabia','Expert','jeddah-1'],
+['Shanghai International Circuit','China','Expert','shanghai-1'],
+['Miami International Autodrome','United States','Expert','miami-1'],
+['Lusail International Circuit','Qatar','Expert','lusail-1'],
+['Las Vegas Strip Circuit','United States','Expert','las-vegas-1'],
+['Istanbul Park','Türkiye','Expert','istanbul-1'],
+['Sepang International Circuit','Malaysia','Impossible','sepang-1'],
+['Nürburgring GP-Strecke','Germany','Impossible','nurburgring-4'],
+['Hockenheimring','Germany','Impossible','hockenheimring-4'],
+['Autódromo Internacional do Algarve','Portugal','Impossible','portimao-1'],
+['Mugello Circuit','Italy','Impossible','mugello-1'],
+['Imola — Autodromo Enzo e Dino Ferrari','Italy','Impossible','imola-3']
+];
+
+const colors=['#ff3154','#ff6b35','#ffc857','#4ecdc4','#8b7cff'];
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+const circuitMapUrl=id=>`https://raw.githubusercontent.com/f1db/f1-circuits-svg/main/circuits/minimal/white-outline/${id}.svg`;
+
+function App(){
+const [idx,setIdx]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState(''),[done,setDone]=useState(false),[time,setTime]=useState(0),[started,setStarted]=useState(false),[best,setBest]=useState(()=>Number(localStorage.getItem('f1-best')||0)),[sound,setSound]=useState(true);
+const track=tracks[idx];
+const options=useMemo(()=>{if(!track)return[];return shuffle([track[0],...shuffle(tracks.filter(t=>t[0]!==track[0]).map(t=>t[0])).slice(0,3)])},[idx]);
 useEffect(()=>{if(!started||done)return;const t=setInterval(()=>setTime(x=>x+1),1000);return()=>clearInterval(t)},[started,done]);
-const difficulty=track?.[2]||'Complete';const path=useMemo(()=>{const n=idx+2;let p='';for(let i=0;i<18;i++){const a=i*Math.PI*2/18,r=70+((i*idx*7+idx*13)%38);const x=150+Math.cos(a)*r,y=105+Math.sin(a)*r*(.55+((idx%4)*.08));p+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' '}return p+'Z'},[idx]);
+const difficulty=track?.[2]||'Complete';
 function choose(name){if(selected||done)return;setStarted(true);setSelected(name);if(name===track[0])setScore(s=>s+100+(difficulty==='Impossible'?100:difficulty==='Expert'?60:difficulty==='Hard'?40:difficulty==='Medium'?20:0));}
 function next(){if(idx===29){setDone(true);const b=Math.max(best,score);setBest(b);localStorage.setItem('f1-best',String(b));return}setIdx(i=>i+1);setSelected('')}
 function restart(){setIdx(0);setScore(0);setSelected('');setDone(false);setTime(0);setStarted(false)}
 const mins=String(Math.floor(time/60)).padStart(2,'0'),secs=String(time%60).padStart(2,'0');
-return <main><header><a className="brand" href="#"><span className="flag">▰</span> GRID<span className="red">GUESS</span></a><div className="header-right"><span className="season">THE CIRCUIT CHALLENGE</span><button className="sound" onClick={()=>setSound(!sound)} aria-label="Toggle sound">{sound?'♫':'♪̸'}</button></div></header>
-{done?<section className="finish panel"><div className="eyebrow">CHEQUERED FLAG</div><h1>SESSION <em>COMPLETE.</em></h1><p>You made it through all 30 circuits.</p><div className="result-grid"><div><b>{score}</b><small>FINAL SCORE</small></div><div><b>{mins}:{secs}</b><small>TIME</small></div><div><b>{best}</b><small>PERSONAL BEST</small></div></div><button className="primary" onClick={restart}>RACE AGAIN ↗</button></section>:<><section className="hero"><div><div className="eyebrow"><span className="live-dot"/> 30 CIRCUITS. ONE GRID. HOW FAR CAN YOU GO?</div><h1>NAME THAT<br/><em>TRACK.</em></h1><p>From iconic straights to impossible street layouts.<br/>Trust your racing instincts.</p></div><div className="hero-mark">F<span>1</span></div></section>
+
+return <main>
+<header><a className="brand" href="#"><span className="flag">▰</span> GRID<span className="red">GUESS</span></a><div className="header-right"><span className="season">THE CIRCUIT CHALLENGE</span><button className="sound" onClick={()=>setSound(!sound)} aria-label="Toggle sound">{sound?'♫':'♪̸'}</button></div></header>
+{done?<section className="finish panel"><div className="eyebrow">CHEQUERED FLAG</div><h1>SESSION <em>COMPLETE.</em></h1><p>You made it through all 30 circuits.</p><div className="result-grid"><div><b>{score}</b><small>FINAL SCORE</small></div><div><b>{mins}:{secs}</b><small>TIME</small></div><div><b>{best}</b><small>PERSONAL BEST</small></div></div><button className="primary" onClick={restart}>RACE AGAIN ↗</button></section>:<>
+<section className="hero"><div><div className="eyebrow"><span className="live-dot"/> 30 CIRCUITS. ONE GRID. HOW FAR CAN YOU GO?</div><h1>NAME THAT<br/><em>TRACK.</em></h1><p>Real Grand Prix circuit layouts.<br/>Can you recognize every racing line?</p></div><div className="hero-mark">F<span>1</span></div></section>
 <section className="stats"><div><small>ROUND</small><b>{String(idx+1).padStart(2,'0')} <i>/ 30</i></b></div><div><small>YOUR SCORE</small><b>{score.toLocaleString()}</b></div><div><small>TIME ELAPSED</small><b>{mins}:{secs}</b></div><div><small>PERSONAL BEST</small><b>{best.toLocaleString()}</b></div></section>
 <div className="progress"><div style={{width:((idx)/30*100)+'%'}}/></div>
-<section className="game-grid"><div className="track-panel panel"><div className="panel-top"><span className="eyebrow">01 / IDENTIFY THE CIRCUIT</span><span className={'difficulty '+difficulty.toLowerCase()}>{difficulty}</span></div><div className="track-art"><div className="art-label">CIRCUIT SCHEMATIC <span>NO. {String(idx+1).padStart(2,'0')}</span></div><svg viewBox="0 0 300 210" role="img" aria-label="Stylized circuit outline"><defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d={path} fill="none" stroke="#252a34" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/><path d={path} fill="none" stroke="#f4f1eb" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/><path d={path} fill="none" stroke="#ff3154" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 8" filter="url(#glow)"/><circle cx="150" cy="105" r="3" fill="#ff3154"/></svg><div className="art-footer"><span>LATITUDE: CLASSIFIED</span><span>FIA GRADE 1</span></div></div><div className="question"><h2>Which circuit are we racing?</h2><p>Choose the correct Grand Prix venue from the options.</p></div><div className="answers">{options.map((o,i)=><button key={o} onClick={()=>choose(o)} disabled={!!selected} className={'answer '+(selected&&o===track[0]?'correct':selected===o?'wrong':'')}><span>{String.fromCharCode(65+i)}</span>{o}{selected&&o===track[0]&&<b>✓</b>}</button>)}</div>{selected&&<div className={'feedback '+(selected===track[0]?'good':'bad')}><b>{selected===track[0]?'CORRECT — GREAT LAP!':'NOT QUITE — KEEP YOUR EYES ON THE TRACK.'}</b><span>{track[0]} · {track[1]}</span></div>}<div className="panel-bottom"><span>+{difficulty==='Impossible'?200:difficulty==='Expert'?160:difficulty==='Hard'?140:difficulty==='Medium'?120:100} PTS FOR A CORRECT ANSWER</span><button onClick={next} disabled={!selected} className="next"> {idx===29?'FINISH SESSION':'NEXT CIRCUIT'} ↗</button></div></div>
-<aside className="side"><div className="side-card panel"><div className="eyebrow">THE GRID</div><h3>DIFFICULTY<br/>IS RAMPING UP.</h3><div className="levels">{['Easy','Medium','Hard','Expert','Impossible'].map((d,i)=><div className={d===difficulty?'active':''} key={d}><span className="level-dot" style={{background:colors[i]}}/><span>{d}</span><small>{i*6+1}–{i*6+6}</small></div>)}</div></div><div className="side-card tip"><span>✳ RACE TIP</span><p>Look at the overall silhouette first. Famous corners and long straights can help narrow it down.</p></div><div className="side-card panel mini"><div className="eyebrow">YOUR MISSION</div><b>30</b><span>TRACKS TO MASTER</span><div className="mini-track">{tracks.slice(0,idx+1).map((_,i)=><i key={i}/>)}</div></div></aside></section></>}
-<footer><span>GRIDGUESS © 2026</span><span>AN UNOFFICIAL F1-INSPIRED FAN GAME · NOT AFFILIATED WITH FORMULA 1</span><span>BUILT FOR THE LOVE OF RACING ↗</span></footer></main>}
+<section className="game-grid">
+<div className="track-panel panel">
+<div className="panel-top"><span className="eyebrow">01 / IDENTIFY THE CIRCUIT</span><span className={'difficulty '+difficulty.toLowerCase()}>{difficulty}</span></div>
+<div className="track-art">
+<div className="art-label">REAL GRAND PRIX CIRCUIT MAP <span>NO. {String(idx+1).padStart(2,'0')}</span></div>
+<img className="real-track-map" src={circuitMapUrl(track[3])} alt={`Real track layout: ${track[0]}`} />
+<div className="art-footer"><span>TRACK OUTLINE · {track[3].toUpperCase()}</span><span>F1DB MAP DATA · CC BY 4.0</span></div>
+</div>
+<div className="question"><h2>Which circuit are we racing?</h2><p>Choose the correct Grand Prix venue from the options.</p></div>
+<div className="answers">{options.map((o,i)=><button key={o} onClick={()=>choose(o)} disabled={!!selected} className={'answer '+(selected&&o===track[0]?'correct':selected===o?'wrong':'')}><span>{String.fromCharCode(65+i)}</span>{o}{selected&&o===track[0]&&<b>✓</b>}</button>)}</div>
+{selected&&<div className={'feedback '+(selected===track[0]?'good':'bad')}><b>{selected===track[0]?'CORRECT — GREAT LAP!':'NOT QUITE — KEEP YOUR EYES ON THE TRACK.'}</b><span>{track[0]} · {track[1]}</span></div>}
+<div className="panel-bottom"><span>+{difficulty==='Impossible'?200:difficulty==='Expert'?160:difficulty==='Hard'?140:difficulty==='Medium'?120:100} PTS FOR A CORRECT ANSWER</span><button onClick={next} disabled={!selected} className="next"> {idx===29?'FINISH SESSION':'NEXT CIRCUIT'} ↗</button></div>
+</div>
+<aside className="side"><div className="side-card panel"><div className="eyebrow">THE GRID</div><h3>DIFFICULTY<br/>IS RAMPING UP.</h3><div className="levels">{['Easy','Medium','Hard','Expert','Impossible'].map((d,i)=><div className={d===difficulty?'active':''} key={d}><span className="level-dot" style={{background:colors[i]}}/><span>{d}</span><small>{i*6+1}–{i*6+6}</small></div>)}</div></div><div className="side-card tip"><span>✳ RACE TIP</span><p>Study the real circuit silhouette. Famous corners and long straights can help narrow it down.</p></div><div className="side-card panel mini"><div className="eyebrow">YOUR MISSION</div><b>30</b><span>TRACKS TO MASTER</span><div className="mini-track">{tracks.slice(0,idx+1).map((_,i)=><i key={i}/>)}</div></div></aside>
+</section></>}
+<footer><span>GRIDGUESS © 2026</span><span>UNOFFICIAL F1-INSPIRED FAN GAME · NOT AFFILIATED WITH FORMULA 1</span><a href="https://github.com/f1db/f1-circuits-svg" target="_blank" rel="noreferrer">CIRCUIT MAPS: F1DB / F1 CIRCUITS SVG · CC BY 4.0 ↗</a></footer>
+</main>
+}
 createRoot(document.getElementById('root')).render(<App/>);
