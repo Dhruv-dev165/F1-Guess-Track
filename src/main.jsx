@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import{createRoot}from'react-dom/client';
 import'./style.css';
 
@@ -38,12 +38,45 @@ const tracks=[
 const colors=['#ff3154','#ff6b35','#ffc857','#4ecdc4','#8b7cff'];
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
 const circuitMapUrl=id=>`https://raw.githubusercontent.com/f1db/f1-circuits-svg/main/circuits/minimal/white-outline/${id}.svg`;
-
+const musicalScales=[[0,3,5,7,10,12,10,7],[0,2,4,7,9,12,9,7],[0,4,5,7,11,12,11,7],[0,2,5,7,9,14,12,9],[0,3,5,8,10,12,15,12]];
+function playTone(ctx,frequency,duration,type='triangle',volume=.035){
+ const osc=ctx.createOscillator(),gain=ctx.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(frequency,ctx.currentTime);
+ gain.gain.setValueAtTime(.0001,ctx.currentTime);
+ gain.gain.exponentialRampToValueAtTime(volume,ctx.currentTime+.025);
+ gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);
+ osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration+.03);
+}
 function App(){
-const [idx,setIdx]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState(''),[done,setDone]=useState(false),[time,setTime]=useState(0),[started,setStarted]=useState(false),[best,setBest]=useState(()=>Number(localStorage.getItem('f1-best')||0)),[sound,setSound]=useState(true);
+const [idx,setIdx]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState(''),[done,setDone]=useState(false),[time,setTime]=useState(0),[started,setStarted]=useState(false),[best,setBest]=useState(()=>Number(localStorage.getItem('f1-best')||0)),[sound,setSound]=useState(false);
+const audioRef=useRef(null),musicTimer=useRef(null),beatRef=useRef(0);
 const track=tracks[idx];
 const options=useMemo(()=>{if(!track)return[];return shuffle([track[0],...shuffle(tracks.filter(t=>t[0]!==track[0]).map(t=>t[0])).slice(0,3)])},[idx]);
 useEffect(()=>{if(!started||done)return;const t=setInterval(()=>setTime(x=>x+1),1000);return()=>clearInterval(t)},[started,done]);
+useEffect(()=>{
+ if(!sound||!audioRef.current)return;
+ if(musicTimer.current)clearInterval(musicTimer.current);
+ beatRef.current=0;
+ const scale=musicalScales[idx%musicalScales.length],root=196+((idx*7)%9)*5;
+ const tempo=390+(idx%4)*35;
+ const playBeat=()=>{
+  const beat=beatRef.current++,step=beat%8;
+  const semitones=scale[step];
+  playTone(audioRef.current,root*Math.pow(2,semitones/12),.31,'triangle',.028);
+  if(beat%4===0)playTone(audioRef.current,root/2,.42,'sine',.055);
+  if(beat%2===1)playTone(audioRef.current,root*Math.pow(2,(scale[(step+2)%8]+12)/12),.16,'sine',.012);
+ };
+ playBeat();musicTimer.current=setInterval(playBeat,tempo);
+ return()=>{if(musicTimer.current)clearInterval(musicTimer.current)};
+},[idx,sound]);
+useEffect(()=>()=>{if(musicTimer.current)clearInterval(musicTimer.current);if(audioRef.current)audioRef.current.close()},[]);
+function toggleSound(){
+ if(sound){setSound(false);if(musicTimer.current)clearInterval(musicTimer.current);return}
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass)return;
+ if(!audioRef.current)audioRef.current=new AudioContextClass();
+ audioRef.current.resume();setSound(true);
+}
 const difficulty=track?.[2]||'Complete';
 function choose(name){if(selected||done)return;setStarted(true);setSelected(name);if(name===track[0])setScore(s=>s+100+(difficulty==='Impossible'?100:difficulty==='Expert'?60:difficulty==='Hard'?40:difficulty==='Medium'?20:0));}
 function next(){if(idx===29){setDone(true);const b=Math.max(best,score);setBest(b);localStorage.setItem('f1-best',String(b));return}setIdx(i=>i+1);setSelected('')}
@@ -51,7 +84,7 @@ function restart(){setIdx(0);setScore(0);setSelected('');setDone(false);setTime(
 const mins=String(Math.floor(time/60)).padStart(2,'0'),secs=String(time%60).padStart(2,'0');
 
 return <main>
-<header><a className="brand" href="#"><span className="flag">▰</span> GRID<span className="red">GUESS</span></a><div className="header-right"><span className="season">THE CIRCUIT CHALLENGE</span><button className="sound" onClick={()=>setSound(!sound)} aria-label="Toggle sound">{sound?'♫':'♪̸'}</button></div></header>
+<header><a className="brand" href="#"><span className="flag">▰</span> GRID<span className="red">GUESS</span></a><div className="header-right"><span className="season">THE CIRCUIT CHALLENGE</span><button className="sound" onClick={toggleSound} aria-label={sound?'Turn original circuit music off':'Turn original circuit music on'} title={sound?'Original circuit music on':'Original circuit music off'}>{sound?'♫ ON':'♫ OFF'}</button></div></header>
 {done?<section className="finish panel"><div className="eyebrow">CHEQUERED FLAG</div><h1>SESSION <em>COMPLETE.</em></h1><p>You made it through all 30 circuits.</p><div className="result-grid"><div><b>{score}</b><small>FINAL SCORE</small></div><div><b>{mins}:{secs}</b><small>TIME</small></div><div><b>{best}</b><small>PERSONAL BEST</small></div></div><button className="primary" onClick={restart}>RACE AGAIN ↗</button></section>:<>
 <section className="hero"><div><div className="eyebrow"><span className="live-dot"/> 30 CIRCUITS. ONE GRID. HOW FAR CAN YOU GO?</div><h1>NAME THAT<br/><em>TRACK.</em></h1><p>Real Grand Prix circuit layouts.<br/>Can you recognize every racing line?</p></div><div className="hero-mark">F<span>1</span></div></section>
 <section className="stats"><div><small>ROUND</small><b>{String(idx+1).padStart(2,'0')} <i>/ 30</i></b></div><div><small>YOUR SCORE</small><b>{score.toLocaleString()}</b></div><div><small>TIME ELAPSED</small><b>{mins}:{secs}</b></div><div><small>PERSONAL BEST</small><b>{best.toLocaleString()}</b></div></section>
